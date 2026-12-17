@@ -166,6 +166,19 @@ func Run(ctx context.Context, opt Options) (Result, error) {
 	res.Warnings = built.Warnings
 	res.RecordCount = len(built.File.Models)
 
+	// Keep provenance stamps on rows whose content did not change, so a run
+	// that moves one row produces a one-row diff. A missing or unparseable
+	// committed file (first run, schema bump) just means nothing to carry.
+	oldJSON, _ := os.ReadFile(opt.DataPath)
+	if len(oldJSON) > 0 {
+		prev, perr := dataset.Parse(oldJSON)
+		if perr != nil {
+			res.Warnings = append(res.Warnings, fmt.Sprintf("provenance not carried over: %v", perr))
+		} else if _, err := normalize.CarryProvenance(&prev, &built.File); err != nil {
+			return res, fmt.Errorf("carry provenance: %w", err)
+		}
+	}
+
 	// Validate (schema-level).
 	if err := dataset.Validate(built.File); err != nil {
 		return res, fmt.Errorf("validate: %w", err)
@@ -176,7 +189,6 @@ func Run(ctx context.Context, opt Options) (Result, error) {
 	if err != nil {
 		return res, err
 	}
-	oldJSON, _ := os.ReadFile(opt.DataPath)
 	res.Changed = !bytes.Equal(normalizeManifestNoise(oldJSON), normalizeManifestNoise(newJSON))
 
 	if !anyChanged {

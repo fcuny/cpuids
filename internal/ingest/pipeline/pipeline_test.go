@@ -94,6 +94,86 @@ func TestRunOfflineWritesValidDataset(t *testing.T) {
 	}
 }
 
+// A run that adds one row and edits another must only restamp those two:
+// every untouched row keeps the provenance it was committed with, so the
+// diff a reviewer sees is the data change and nothing else.
+func TestRunCarriesProvenanceForUnchangedRows(t *testing.T) {
+	root, opt := setup(t)
+	first := opt.Now
+	if _, err := Run(context.Background(), opt); err != nil {
+		t.Fatalf("first Run: %v", err)
+	}
+
+	const updatedAMD = `{"entries":[
+	{"family":25,"model":1,"name":"Milan","microarch":"Zen 3","segment":"server","release_year":2021},
+	{"family":25,"model":17,"name":"Genoa","microarch":"Zen 4","segment":"server","release_year":2023},
+	{"family":25,"model":33,"name":"Vermeer","microarch":"Zen 3","segment":"client","release_year":2020},
+	{"family":26,"model":2,"name":"Turin","microarch":"Zen 5","segment":"server","release_year":2024}
+]}`
+	if err := os.WriteFile(filepath.Join(root, "amd_families.json"), []byte(updatedAMD), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	opt.Now = first.Add(48 * time.Hour)
+	res, err := Run(context.Background(), opt)
+	if err != nil {
+		t.Fatalf("second Run: %v", err)
+	}
+	if !res.Wrote {
+		t.Fatalf("second run did not write: %+v", res)
+	}
+
+	b, err := os.ReadFile(opt.DataPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := dataset.Parse(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstStamp := first.UTC().Format(time.RFC3339)
+	secondStamp := opt.Now.UTC().Format(time.RFC3339)
+	want := map[string]string{
+		"amd-25-1":  firstStamp,  // unchanged
+		"amd-25-33": firstStamp,  // unchanged
+		"amd-25-17": secondStamp, // release_year edited
+		"amd-26-2":  secondStamp, // new
+	}
+	for _, r := range f.Models {
+		if got := r.Provenance.IngestedAt; got != want[r.ID] {
+			t.Errorf("%s: ingested_at = %s, want %s", r.ID, got, want[r.ID])
+		}
+	}
+	if f.Manifest.GeneratedAt != secondStamp {
+		t.Errorf("manifest generated_at = %s, want %s", f.Manifest.GeneratedAt, secondStamp)
+	}
+}
+
+func TestRunWarnsWhenCommittedFileDoesNotParse(t *testing.T) {
+	_, opt := setup(t)
+	if err := os.MkdirAll(filepath.Dir(opt.DataPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(opt.DataPath, []byte(`{"unknown_field": true}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Run(context.Background(), opt)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if !res.Wrote {
+		t.Errorf("run did not write: %+v", res)
+	}
+	found := false
+	for _, w := range res.Warnings {
+		if strings.Contains(w, "provenance not carried over") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected a carry-over warning, got %v", res.Warnings)
+	}
+}
+
 func TestCanaryTripsOnCountDrop(t *testing.T) {
 	_, opt := setup(t)
 	if err := os.MkdirAll(filepath.Dir(opt.StatePath), 0o755); err != nil {

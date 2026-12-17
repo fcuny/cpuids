@@ -40,6 +40,13 @@ const (
 
 // Provenance is attached to every row: where the fact came from and how sure we
 // are of it.
+//
+// SourceCommit and IngestedAt record when the row's content last changed, not
+// when ingestion last ran: a run that parses an identical row keeps the stamps
+// already committed. SourceCommit is therefore the upstream commit at which
+// the current content was first ingested; the same fact may also be present at
+// later commits. The manifest's generated_at and sources[].commit describe the
+// snapshot as a whole and advance on every run that writes.
 type Provenance struct {
 	SourceRepo   string `json:"source_repo"`
 	SourcePath   string `json:"source_path"`
