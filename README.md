@@ -8,6 +8,9 @@ PCI devices, but for CPUs.
 
 Look up a CPU at [fcuny.net/cpuids](https://fcuny.net/cpuids/).
 
+The old address, `fcuny.github.io/cpuids`, redirects there. GitHub Pages serves
+that redirect from its last deployment, so keep Pages turned on.
+
 ## What this is, and what it isn't
 
 It **is** an aggregator. The mappings it serves already exist, scattered across
