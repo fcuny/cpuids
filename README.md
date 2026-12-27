@@ -6,6 +6,8 @@ PCI devices, but for CPUs.
 - **x86**: raw CPUID vendor string + effective family/model → product / microarchitecture
 - **ARM**: MIDR implementer + part → product / microarchitecture
 
+Look up a CPU at [fcuny.net/cpuids](https://fcuny.net/cpuids/).
+
 ## What this is, and what it isn't
 
 It **is** an aggregator. The mappings it serves already exist, scattered across
