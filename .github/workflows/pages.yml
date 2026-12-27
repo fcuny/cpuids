@@ -1,11 +1,14 @@
-name: pages
+name: Redirect the old address
+
+# The site moved to https://fcuny.net/cpuids/, which fcuny.net builds from this
+# repository. This replaces the old copy on GitHub Pages with a redirect.
+# GitHub keeps serving the last deployment, so once this has run, delete this
+# file. Keep Pages turned on, or old links break.
 
 on:
   push:
     branches: [main]
     paths:
-      - "site/**"
-      - "data/cpu_models.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -25,20 +28,31 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Assemble site
+      # Paths are the same on both sites. GitHub Pages serves 404.html for every
+      # page but the first. Without JavaScript, all of them lead to the home page.
+      - name: Write the redirect
         run: |
-          mkdir -p dist
-          cp -r site/. dist/
-          mkdir -p dist/data
-          cp data/cpu_models.json dist/data/cpu_models.json
-
-      - uses: actions/configure-pages@v6
+          mkdir site
+          cat > site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <title>Moved to fcuny.net/cpuids</title>
+          <link rel="canonical" href="https://fcuny.net/cpuids/">
+          <script>location.replace("https://fcuny.net" + location.pathname + location.search + location.hash)</script>
+          <noscript><meta http-equiv="refresh" content="0; url=https://fcuny.net/cpuids/"></noscript>
+          </head>
+          <body>
+          <p>This site moved to <a href="https://fcuny.net/cpuids/">fcuny.net/cpuids</a>.</p>
+          </body>
+          </html>
+          EOF
+          cp site/index.html site/404.html
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: site
 
       - uses: actions/deploy-pages@v5
         id: deployment
