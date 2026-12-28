@@ -55,7 +55,16 @@ jobs:
           name: site
           path: ${{ runner.temp }}/site
 
-      - uses: fcuny/os-images/.github/actions/publish-site@67505c711c55c96426e593df23dbcc9f840b83ff # main, 2026-12-28
+      # Checked out with git, because `uses: fcuny/os-images/...` fails: the
+      # runner can't unpack the links that only resolve on the server.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: fcuny/os-images
+          ref: 67505c711c55c96426e593df23dbcc9f840b83ff # main, 2026-12-28
+          path: os-images
+          persist-credentials: false
+
+      - uses: ./os-images/.github/actions/publish-site
         with:
           name: cpuids
           directory: ${{ runner.temp }}/site
