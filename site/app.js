@@ -1,6 +1,6 @@
 // cpuids lookup — client-side only. Fetches data/cpu_models.json (a copy of
 // the repo's data/cpu_models.json, placed here at deploy time — see
-// fcuny.net's deploy workflow) and resolves a pasted /proc/cpuinfo block
+// .github/workflows/publish-site.yml) and resolves a pasted /proc/cpuinfo block
 // against it. Mirrors the resolution rules in cpuids.go and
 // linuxcpuinfo/linuxcpuinfo.go; keep the two in sync if either changes.
 

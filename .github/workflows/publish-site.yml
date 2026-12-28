@@ -1,0 +1,62 @@
+name: Publish the site
+
+# Build https://fcuny.net/cpuids/, sign it and upload it to the bucket that the
+# server of fcuny.net checks every five minutes.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "data/cpu_models.json"
+      - ".github/workflows/publish-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/data
+          cp -R site/. _site/
+          cp data/cpu_models.json _site/data/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: _site
+          include-hidden-files: false
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    # It holds the signing key, and it's the only job that Google Cloud lets
+    # write to the site's directory of the bucket. Only main can use it.
+    environment: site-signing
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+
+      - uses: fcuny/os-images/.github/actions/publish-site@67505c711c55c96426e593df23dbcc9f840b83ff # main, 2026-12-28
+        with:
+          name: cpuids
+          directory: ${{ runner.temp }}/site
+          signing-key: ${{ secrets.SITE_SIGNING_KEY }}
