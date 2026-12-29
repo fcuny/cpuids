@@ -60,7 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: fcuny/os-images
-          ref: 67505c711c55c96426e593df23dbcc9f840b83ff # main, 2026-12-28
+          ref: e02a3cfc14d81312f93e78a9845c3ddbbc1a91f0 # main, 2026-12-29
           path: os-images
           persist-credentials: false
 
