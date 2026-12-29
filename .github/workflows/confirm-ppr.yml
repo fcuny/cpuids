@@ -12,6 +12,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # To dispatch ci.yml on the branch.
+  actions: write
   issues: write
 
 concurrency:
@@ -27,9 +29,10 @@ jobs:
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      # Keeps its credentials: a later step pushes a branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache: true
@@ -111,3 +114,7 @@ jobs:
             --body "Opened by /confirm-ppr on #$ISSUE_NUMBER. The cited document's Family/Model was checked against the report automatically; the product name/segment/aliases were supplied by the confirming maintainer and are not independently verified by this workflow. Review before merging." \
             --label unknown-cpu \
             --assignee "$REPO_OWNER"
+          # A PR opened with GITHUB_TOKEN doesn't trigger pull_request
+          # workflows, and main requires ci's build check. workflow_dispatch
+          # is exempt from that rule, and its run reports on the branch head.
+          gh workflow run ci.yml --ref "$branch"

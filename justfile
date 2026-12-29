@@ -18,6 +18,10 @@ test-cov:
 vet:
     go vet ./...
 
+# Pinned to the version ci.yml installs
+staticcheck:
+    go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
 # Check formatting (non-zero exit if anything is unformatted)
 fmt-check:
     test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
@@ -35,7 +39,7 @@ sqlite:
     go run ./cmd/cpuids-sqlite
 
 # Everything CI runs
-ci: fmt-check vet test build
+ci: fmt-check vet staticcheck test build
 
 # Remove build outputs
 clean:
